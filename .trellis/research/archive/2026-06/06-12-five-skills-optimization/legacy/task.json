@@ -1,0 +1,33 @@
+{
+  "id": "five-skills-optimization",
+  "name": "five-skills-optimization",
+  "title": "五技能审计与优化（父任务）：EN/Typst/bib/audit/cover-letter",
+  "description": "基于 2026-06-12 深度审计（代码+内容+网络调研）的五个 skill（latex-paper-en、typst-paper、bib-search-citation、paper-audit、cover-letter）优化父任务：管理子任务需求集、任务映射与最终集成验收。方法论沿用 06-12-latex-thesis-zh-optimization。",
+  "status": "completed",
+  "dev_type": null,
+  "scope": null,
+  "package": "claude-scholar",
+  "priority": "P1",
+  "creator": "lyh",
+  "assignee": "lyh",
+  "createdAt": "2026-06-12",
+  "completedAt": "2026-06-13",
+  "branch": null,
+  "base_branch": "dev",
+  "worktree_path": null,
+  "commit": null,
+  "pr_url": null,
+  "subtasks": [],
+  "children": [
+    "06-13-en-family-parsers",
+    "06-13-bib-robustness",
+    "06-13-typst-reality",
+    "06-13-cover-letter-compliance",
+    "06-13-en-paper-precision",
+    "06-13-paper-audit-integrity"
+  ],
+  "parent": null,
+  "relatedFiles": [],
+  "notes": "集成验收通过 (2026-06-13)。6/6 子任务全部实施+归档: en-family-parsers e84f5af, bib-robustness 6217ef7, en-paper-precision 57482af, typst-reality c6d73bb, cover-letter-compliance, paper-audit-integrity ad7ad71。§4 七条验收: 1路由表可执行/2多文件生效/3模板生效/4事实单源/5裸环境降级/6四拷贝哈希锁+ZH零改动(git确认latex-thesis-zh零提交)/7 just ci 全绿(824 passed, version不bump) — 全部满足。",
+  "meta": {}
+}
