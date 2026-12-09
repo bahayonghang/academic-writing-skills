@@ -30,3 +30,4 @@
 # Python cache
 **/__pycache__/
 **/*.pyc
+.trellis/research/archive/
