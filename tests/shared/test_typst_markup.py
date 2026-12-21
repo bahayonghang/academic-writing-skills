@@ -77,6 +77,26 @@ def test_unclosed_block_vs_incomplete_heading_text(parser: ModuleType) -> None:
     assert parser.extract_abstract("= Abstract\n#a[X]]tail") == "X tail"
 
 
+@pytest.mark.parametrize("depth", [2, 1024])
+def test_preserve_text_across_layers(parser: ModuleType, depth: int) -> None:
+    nested = "#emph[" * depth + "x" + "]" * depth
+    plain = "x" * len(nested)
+    for body, expected in (
+        (nested, "x"),
+        (plain, plain),
+        ("#a[L" * depth + "core" + "R]" * depth, "L" * depth + "core" + "R" * depth),
+        ("#a[X]#b[Y]" * depth, "XY" * depth),
+        ("#a[#b]" + "[#b]" * depth + "[core]", "core"),
+        ("#a[" * depth + "[note]" + "]" * depth, "#a " * depth + "note"),
+    ):
+        assert parser.extract_title(f"#set document(title: [{body}])") == expected
+        assert parser.extract_abstract(f"#abstract[{body}]") == expected
+
+    # Only a heading passes an incomplete field through to markup cleanup.
+    incomplete = "#a[L" * depth + "#b[core]"
+    assert parser.extract_abstract(f"= Abstract\n{incomplete}") == "#a L" * depth + "core"
+
+
 def test_nested_title_substitution_work(
     parser: ModuleType, monkeypatch: pytest.MonkeyPatch
 ) -> None:
