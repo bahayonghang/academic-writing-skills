@@ -28,7 +28,7 @@ opening keys (pinned below instead), ``_check_low_information_density``,
 When changing shared behavior, edit ``latex-paper-en/scripts/deai_check.py``
 first, then mirror to Typst verbatim and to ZH preserving its Chinese
 docstrings. Evidence for this classification lives in
-``.trellis/tasks/07-05-deai-alignment-lock/research/findings.md``.
+``.trellis/research/archive/2026-07/07-05-deai-alignment-lock/research/findings.md``.
 """
 
 from __future__ import annotations

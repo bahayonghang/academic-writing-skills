@@ -55,7 +55,7 @@ DEVELOPER_HINT = (
 # =============================================================================
 
 def get_repo_root(start_path: Path | None = None) -> Path:
-    """Find the nearest directory containing .trellis/ folder.
+    """Find the nearest initialized project, bounded by an independent Git root.
 
     This handles nested git repos correctly (e.g., test project inside another repo).
 
@@ -63,17 +63,25 @@ def get_repo_root(start_path: Path | None = None) -> Path:
         start_path: Starting directory to search from. Defaults to current directory.
 
     Returns:
-        Path to repository root, or current directory if no .trellis/ found.
+        Nearest initialized project or independent Git root; otherwise the
+        original starting directory.
     """
     current = (start_path or Path.cwd()).resolve()
 
-    while current != current.parent:
-        if (current / DIR_WORKFLOW).is_dir():
+    start = current
+    while True:
+        trellis = current / DIR_WORKFLOW
+        if trellis.is_dir() and not trellis.is_symlink():
             return current
+        marker = current / ".git"
+        if marker.exists():
+            return current if marker.is_file() or (marker / "HEAD").is_file() else start
+        if current == current.parent:
+            break
         current = current.parent
 
     # Fallback to current directory if no .trellis/ found
-    return Path.cwd().resolve()
+    return start
 
 
 # =============================================================================
@@ -137,34 +145,6 @@ def get_developer(repo_root: Path | None = None) -> str | None:
         return None
 
     return _read_developer_file(main_root / DIR_WORKFLOW / FILE_DEVELOPER)
-
-
-def get_developer_workflow(repo_root: Path | None = None) -> str | None:
-    """Get the personal workflow override from the .developer file.
-
-    Reads an optional ``workflow=<id>`` line from the gitignored ``.developer``
-    file — the per-developer, git-excluded override that outranks the
-    team-shared ``default_workflow`` in config.yaml. Returns None when the file
-    or the line is absent/blank. Never raises. Additive to ``get_developer``:
-    the ``name=`` reader ignores this line and vice versa.
-    """
-    if repo_root is None:
-        repo_root = get_repo_root()
-
-    dev_file = repo_root / DIR_WORKFLOW / FILE_DEVELOPER
-
-    if not dev_file.is_file():
-        return None
-
-    try:
-        content = dev_file.read_text(encoding="utf-8")
-        for line in content.splitlines():
-            if line.startswith("workflow="):
-                return line.split("=", 1)[1].strip() or None
-    except (OSError, IOError):
-        pass
-
-    return None
 
 
 def check_developer(repo_root: Path | None = None) -> bool:

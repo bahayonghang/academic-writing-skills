@@ -12,3 +12,17 @@ Claude Code loads this file. Shared maintainer facts live in `AGENTS.md` through
 - Other harnesses discover `AGENTS.md` natively or through an explicit read path. Do not treat the Claude `@AGENTS.md` import syntax as universal.
 
 Parser copies, tests, gates, eight skills, version 6.0.0, academic-use terms, and academic fact-protection rules are in `AGENTS.md`.
+
+## Agent skills
+
+### Issue tracker
+
+Use GitHub Issues for specs and tickets. See [issue tracker](docs/agents/issue-tracker.md).
+
+### Triage labels
+
+Use the five default [triage labels](docs/agents/triage-labels.md).
+
+### Domain docs
+
+Use one project glossary and one set of decision records. See [domain docs](docs/agents/domain.md).

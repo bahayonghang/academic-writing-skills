@@ -639,18 +639,50 @@ def _strip_typst_line_comment(line: str) -> str:
 
 def _strip_typst_markup(text: str) -> str:
     """Strip lightweight Typst markup for title/abstract extraction."""
-    cleaned = text
-    cleaned = re.sub(r"#\w+\([^)]*\)", " ", cleaned)
+    # Calls end at the first ')' even when nested. Exclude the unterminated
+    # suffix so failed calls cannot each search it for the same missing ')'.
+    end = text.rfind(")") + 1
+    cleaned = re.sub(r"#\w+\([^)]*\)", " ", text[:end]) + text[end:]
+    if "#" not in cleaned or "[" not in cleaned:
+        return _normalize_whitespace(cleaned.replace("[", " ").replace("]", " "))
 
-    # Collapse simple bracket macros repeatedly (e.g., #emph[Paper], nested forms).
-    while True:
-        collapsed = re.sub(r"#\w+\[([^\[\]]*)\]", r"\1", cleaned)
-        if collapsed == cleaned:
-            break
-        cleaned = collapsed
+    # Flat matches never overlap, so each can collapse as its ']' arrives.
+    # Keep visible indices across folds: #a[#b][x] exposes #b before [x].
+    # An open macro fences off earlier indices until its body is complete.
+    output = list(cleaned)
+    visible: list[int] = []
+    pending: list[tuple[int, list[int]]] = []
+    for i, char in enumerate(cleaned):
+        if char == "[":
+            output[i] = " "  # keep the name and separate the body if never closed
+            floor = pending[-1][0] if pending else 0
+            prefix = [i]
+            while len(visible) > floor:
+                prev = cleaned[visible[-1]]
+                if not (prev.isalnum() or prev == "_"):
+                    break
+                prefix.append(visible.pop())
+            if len(prefix) > 1 and len(visible) > floor and cleaned[visible[-1]] == "#":
+                prefix.append(visible.pop())
+                pending.append((len(visible), prefix))
+            else:
+                # A literal '[' permanently blocks all enclosing matches.
+                pending.clear()
+                visible.clear()
+        elif char == "]":
+            if pending:
+                _, prefix = pending.pop()
+                for index in prefix:
+                    output[index] = ""
+                output[i] = ""
+            else:
+                output[i] = " "
+                visible.clear()
+        else:
+            visible.append(i)
 
-    cleaned = re.sub(r"[\[\]]", " ", cleaned)
-    return _normalize_whitespace(cleaned)
+    # Only disjoint prefix indices were popped and erased, never whole bodies.
+    return _normalize_whitespace("".join(output))
 
 
 def _strip_latex_markup(text: str) -> str:

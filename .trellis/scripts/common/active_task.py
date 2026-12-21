@@ -40,6 +40,7 @@ _CONVERSATION_KEYS = ("conversation_id", "conversationId", "conversationID")
 _TRANSCRIPT_KEYS = ("transcript_path", "transcriptPath", "transcript")
 _NESTED_KEYS = ("input", "properties", "event", "hook_input", "hookInput")
 _KNOWN_PLATFORMS = {
+    "antigravity",
     "claude",
     "codex",
     "cursor",
@@ -60,8 +61,8 @@ _KNOWN_PLATFORMS = {
 }
 
 # Every name below records how it was checked. Do NOT add a name by analogy
-# with a neighbour: a 2026-08-05 audit of the then-current 21 platforms found
-# 12 declared names had never existed anywhere — they were pattern-guessed from
+# with a neighbour: a 2026-08-05 audit of all 21 platforms found 12 of the 21
+# declared names had never existed anywhere — they were pattern-guessed from a
 # `<PLATFORM>_SESSION_ID` shape no vendor agreed to, and the uniformity was the
 # only "evidence" behind them. A platform with no verified name belongs in no
 # table; it resolves through TRELLIS_CONTEXT_ID or its hook/plugin bridge.
@@ -72,9 +73,17 @@ _ENV_SESSION_KEYS: tuple[tuple[str, tuple[str, ...]], ...] = (
     # DSH launched from Codex still carries CODEX_THREAD_ID — and the untargeted
     # lookup below walks this table in order, so any earlier entry would claim
     # the session and write a foreign `codex_<thread>` pointer for DSH work.
-    # DSH_SESSION_ID is the only name here no other vendor sets, so first place
+    # DSH_SESSION_ID is vendor-specific, so first place
     # is safe: it cannot mis-claim a non-DSH session.
     ("dsh", ("DSH_SESSION_ID",)),
+    # ZCode 3.17.2 bundles core 0.17.1, whose hook and Bash runners export
+    # ZCODE_SESSION_ID as well as Claude compatibility aliases. Prefer the
+    # native identity so hook stdin and later shell commands share one key.
+    ("zcode", ("ZCODE_SESSION_ID",)),
+    # Verified in agy 1.5.18: shell children receive the vendor-specific
+    # conversation ID. Keep ahead of outer Claude/Codex session IDs so `agy`
+    # launched from another agent's shell does not inherit the outer key.
+    ("antigravity", ("ANTIGRAVITY_CONVERSATION_ID",)),
     # REAL, undocumented (verified 2026-08-05 in a live Claude Code 2.1.221 bash
     # child; absent from code.claude.com/docs/en/env-vars). CLAUDE_SESSION_ID
     # was removed here — verified absent from that same live environment.
@@ -103,16 +112,6 @@ _ENV_SESSION_KEYS: tuple[tuple[str, tuple[str, ...]], ...] = (
     # `copilot help environment` (the authoritative list per those docs) — not
     # runnable here, the CLI is not installed and copilot-cli ships no source.
     ("copilot", ("COPILOT_SESSION_ID", "COPILOT_SESSIONID")),
-    # REASONED, UNVERIFIED (2026-08-05): ZCode is closed-source and not
-    # installable here. It mirrors Claude's naming elsewhere (CLAUDE_PLUGIN_ROOT
-    # / CLAUDE_PLUGIN_DATA compat aliases are in its docs), and the previously
-    # declared CLAUDE_SESSION_ID does not exist on Claude Code either — so the
-    # name ZCode would actually reuse is CLAUDE_CODE_SESSION_ID. Try that first,
-    # keep the historical name as a fallback: if neither exists nothing changes.
-    # Platform-scoped lookup (_iter_env_keys filters by platform name), so the
-    # entry only fires once the resolver detected "zcode" — no collision with
-    # the claude entry above.
-    ("zcode", ("CLAUDE_CODE_SESSION_ID", "CLAUDE_SESSION_ID")),
     # REAL by vendor design (verified 2026-08-05): Snow's sessionIdentityEnv.ts
     # exports SNOW_SESSION_ID into hook/terminal/sub-agent children and names
     # Trellis in its source header. TRELLIS_CONTEXT_ID stays the preferred
@@ -148,11 +147,7 @@ _ENV_PLATFORM_ALIASES = {
     "factory-ai": "droid",
     "github-copilot": "copilot",
 }
-# ZCode intentionally reuses Claude's session env var name. Hooks know the host
-# is ZCode, while later shell commands see only the shared env name and resolve
-# it through the claude entry. Canonicalize both paths to one runtime filename.
 _CONTEXT_KEY_PLATFORM_ALIASES = {
-    "zcode": "claude",
     # Factory Droid's config directory is `.factory/`, so a hook that names its
     # platform after the directory it was installed in reports "factory". Its
     # sibling hooks report "droid". One runtime filename either way.
@@ -523,28 +518,6 @@ def resolve_context_key(
     scripts and subprocesses. It does not store the task itself.
     """
     if allow_environment_context:
-        # The optional dsh-trellis plugin contributes this managed DSH_* value
-        # per shell execution from the current DSH session header. DSH scrubs
-        # ambient DSH_* values before rebuilding that namespace, so this value
-        # cannot be inherited from an outer Claude/Codex Trellis session. It
-        # must outrank the generic override below, which ordinary child
-        # processes inherit indiscriminately.
-        dsh_override = _string_value(os.environ.get("DSH_TRELLIS_CONTEXT_ID"))
-        if dsh_override:
-            return _sanitize_key(dsh_override) or _hash_value(dsh_override)
-
-        # A real DSH managed shell rebuilds the complete DSH_* namespace: the
-        # paired sentinel and session id cannot be inherited from an outer
-        # Trellis host. Prefer that canonical env-table identity over
-        # a generic override that ordinary process inheritance may carry in.
-        if (
-            _string_value(os.environ.get("DSH_SHELL")) == "1"
-            and _string_value(os.environ.get("DSH_SESSION_ID"))
-        ):
-            dsh_context_key = _lookup_env_context_key("dsh")
-            if dsh_context_key:
-                return dsh_context_key
-
         override = _string_value(os.environ.get("TRELLIS_CONTEXT_ID"))
         if override:
             return _sanitize_key(override) or _hash_value(override)

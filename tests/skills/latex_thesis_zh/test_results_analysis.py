@@ -16,7 +16,7 @@ _FIXTURES = TESTS_ROOT / "skills" / "latex_thesis_zh" / "fixtures" / "results_an
 _CALIBRATION_REPORT = (
     REPO_ROOT
     / ".trellis"
-    / "tasks"
+    / "research"
     / "archive"
     / "2026-08"
     / "08-10-results-checker-zh"
