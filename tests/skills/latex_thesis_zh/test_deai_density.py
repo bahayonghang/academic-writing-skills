@@ -274,13 +274,14 @@ def test_live_calibration_reproduces_checked_in_summary_when_corpus_is_available
     script = (
         REPO_ROOT
         / ".trellis"
-        / "tasks"
+        / "research"
         / "archive"
         / "2026-08"
         / "08-29-writing-rhythm-arc"
         / "research"
         / "calibrate_density.py"
     )
+    assert script.is_file(), f"Missing archived calibration script: {script}"
     thesis_files = sorted((REPO_ROOT / "ref" / "thesis" / "decrypted").glob("*.txt"))
     if len(thesis_files) != 5:
         pytest.skip("private five-thesis calibration corpus is not available")
